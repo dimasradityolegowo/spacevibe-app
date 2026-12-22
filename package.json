@@ -1,0 +1,10 @@
+{
+  "name": "spacevibe-web",
+  "version": "2.0.0",
+  "description": "SpaceVibe - Interactive Real-Time Cafe & Workspace Floor Plan Web App",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "echo Static site ready for Vercel"
+  }
+}

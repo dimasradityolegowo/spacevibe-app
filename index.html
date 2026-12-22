@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpaceVibe — Real-Time Cafe & Workspace Floor Plan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="src/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- 1. TOP NAVIGATION BAR (Glassmorphism) -->
+    <header class="top-nav">
+      <div class="nav-left">
+        <a href="#" id="brandResetBtn" class="brand-group" title="Kembali ke tampilan default">
+          <div class="logo-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <rect x="3" y="3" width="8" height="8" rx="2" stroke="#FFFFFF" stroke-width="2" />
+              <rect x="13" y="3" width="8" height="8" rx="2" fill="#FFFFFF" />
+              <rect x="3" y="13" width="8" height="8" rx="2" stroke="#FFFFFF" stroke-width="2" />
+              <path d="M17 13v8M13 17h8" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+            </svg>
+          </div>
+          <span class="brand-name">SpaceVibe</span>
+          <span class="live-badge">
+            <span class="live-dot"></span>
+            LIVE
+          </span>
+        </a>
+      </div>
+
+      <!-- Search & Area Picker -->
+      <div id="searchBarWrap" class="search-bar-wrap">
+        <div class="search-bar">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
+            <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            class="search-input"
+            placeholder="Cari kafe / area..."
+            autocomplete="off"
+          />
+          <button id="clearSearchBtn" class="clear-search-btn hidden" title="Hapus pencarian" aria-label="Hapus pencarian">✕</button>
+          <div class="area-dropdown-wrap">
+            <button id="areaToggleBtn" class="area-chip" type="button" aria-expanded="false">
+              <span>📍</span>
+              <span id="areaChipLabel">Semua Area</span>
+              <span class="chevron">▾</span>
+            </button>
+            <div id="areaMenu" class="area-menu hidden" role="menu"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Filter Chips + Feature Navigator + Booking Pill -->
+      <div class="nav-right">
+        <div id="quickFiltersRow" class="quick-filters" role="group" aria-label="Filter Cepat"></div>
+
+        <button id="activeLockPill" class="active-lock-pill hidden" type="button" title="Lihat kursi yang sedang dikunci">
+          <span class="pulse-ring-sm"></span>
+          <span id="activeLockPillText">🔒 Meja 04 • 14:59</span>
+        </button>
+
+        <button id="featureGuideBtn" class="feature-guide-btn" type="button" title="Akses & uji aplikasi per 1 fitur">
+          <span>✨</span>
+          <span>Akses Fitur (6)</span>
+        </button>
+
+        <div class="user-avatar" title="Dimas Radityo">DR</div>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE BODY -->
+    <main class="main-body">
+      <!-- 2. LEFT PANEL (Place List - 380px) -->
+      <aside id="leftPanel" class="left-panel">
+        <div class="left-panel-header">
+          <div>
+            <h1 class="panel-title">Tempat Terdekat</h1>
+            <p id="placeCountSub" class="panel-subtitle">8 ruang kerja cocok • Semua Area</p>
+          </div>
+          <div class="sort-dropdown-wrap">
+            <button id="sortBtn" class="sort-pill" type="button">
+              <span id="sortLabel">Terdekat ↓</span>
+            </button>
+            <div id="sortMenu" class="sort-menu hidden"></div>
+          </div>
+        </div>
+
+        <div id="cafeCardsList" class="cafe-cards-list"></div>
+
+        <button id="seatAlertBanner" class="seat-alert-banner" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <div class="alert-copy">
+            <strong id="alertBannerTitle">Pantau Kursi Real-Time</strong>
+            <span id="alertBannerSub">Klik meja di denah untuk cek colokan & kunci kursi.</span>
+          </div>
+          <span id="alertToggleBadge" class="alert-toggle-badge">OFF</span>
+        </button>
+      </aside>
+
+      <!-- 3. RIGHT INTERACTIVE CANVAS -->
+      <section class="right-canvas">
+        <!-- Canvas Top Header -->
+        <div id="canvasHeader" class="canvas-header">
+          <div class="selected-cafe-meta">
+            <div class="cafe-title-row">
+              <h2 id="canvasCafeName" class="canvas-cafe-title">Kopi Nugas Studio</h2>
+              <span id="canvasFloorTag" class="hall-tag">Lantai 1 • Main Hall</span>
+              <button id="simulateLiveBtn" class="sim-live-btn" type="button" title="Simulasikan pembaruan data sensor real-time">
+                ↻ Simulasi Update
+              </button>
+            </div>
+            <div class="live-status-row">
+              <span class="live-inline-pill">
+                <span class="pulse-dot-wrap" aria-hidden="true">
+                  <span class="pulse-halo"></span>
+                  <span class="pulse-core"></span>
+                </span>
+                <span id="canvasUpdatedAt" class="updated-text">Live • Updated 1 min ago</span>
+              </span>
+              <span id="canvasAddressWifi" class="address-meta">Jl. Kemang Timur No. 28 • Wi-Fi 120 Mbps</span>
+            </div>
+          </div>
+
+          <!-- Vibe Meter Equalizer & Gradient Spectrum Widget -->
+          <div id="vibeMeterWidget" class="vibe-meter-card" role="button" tabindex="0" title="Klik untuk lihat breakdown tingkat kebisingan per zona">
+            <div class="vibe-top-row">
+              <div class="vibe-title-eq">
+                <span class="vibe-label">Vibe Meter</span>
+                <span class="eq-bars" aria-hidden="true">
+                  <span class="eq-bar b1"></span>
+                  <span class="eq-bar b2"></span>
+                  <span class="eq-bar b3"></span>
+                  <span class="eq-bar b4"></span>
+                </span>
+              </div>
+              <span id="vibeValueText" class="vibe-value">Tenang • 42 dB</span>
+            </div>
+            <div class="vibe-spectrum-wrap">
+              <div class="vibe-spectrum-track">
+                <div id="vibeSpectrumFill" class="vibe-spectrum-fill" style="width: 30%;"></div>
+              </div>
+              <div id="vibeKnob" class="vibe-knob" style="left: 30%;"></div>
+            </div>
+            <div class="vibe-scale">
+              <span>30 dB Tenang</span>
+              <span>55 dB Sedang</span>
+              <span>80 dB Ramai</span>
+            </div>
+
+            <!-- Interactive Acoustic Breakdown Popover -->
+            <div id="vibePopover" class="vibe-popover hidden">
+              <div class="vibe-popover-head">
+                <strong>Rincian Kebisingan Ruangan</strong>
+                <span class="vibe-live-tag">Sensor Live</span>
+              </div>
+              <div id="vibeBreakdownList" class="vibe-breakdown-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Floor Plan Viewport (Dot-Grid Canvas) -->
+        <div id="floorPlanSection" class="floor-viewport">
+          <div class="dot-grid-canvas" aria-hidden="true"></div>
+
+          <!-- Top-Left Interactive Legend Filter -->
+          <div id="floorLegend" class="hud-legend" role="group" aria-label="Filter Status Meja"></div>
+
+          <!-- Top-Right Floor & Zoom Controls -->
+          <div class="hud-controls">
+            <div id="floorSwitcher" class="floor-switcher">
+              <button class="floor-btn active" data-floor="1" type="button">Lt. 1</button>
+              <button class="floor-btn" data-floor="2" type="button">Lt. 2</button>
+            </div>
+            <div class="zoom-pill">
+              <button id="zoomOutBtn" class="zoom-btn" type="button" aria-label="Perkecil denah">−</button>
+              <span id="zoomLabel" class="zoom-label">100%</span>
+              <button id="zoomInBtn" class="zoom-btn" type="button" aria-label="Perbesar denah">+</button>
+            </div>
+          </div>
+
+          <!-- Scalable Architectural Floor Plan Container -->
+          <div id="floorPlanScaler" class="floor-plan-scaler">
+            <div id="roomShell" class="room-shell">
+              <!-- Soft Daylight Beam from Window -->
+              <div class="window-sunlight-beam" aria-hidden="true"></div>
+              <div class="window-wall-bar"></div>
+              <div id="windowLabelPill" class="window-label-pill">☀️ JENDELA BESAR — PENCAHAYAAN ALAMI</div>
+
+              <!-- Crisp Top-Down Architectural Corner Plants -->
+              <div class="decor-plant plant-tl" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 12C12 7 17 4 21 4c0 4-3 8-9 8zM12 12C7 12 4 7 4 3c4 0 8 3 8 9zM12 12c0 5-5 8-9 8 0-4 3-8 9-8zM12 12c5 0 8 5 8 9-4 0-8-3-8-9z" fill="#10B981" fill-opacity="0.28" stroke="#059669" stroke-width="1.5" stroke-linejoin="round"/>
+                  <circle cx="12" cy="12" r="2.2" fill="#047857"/>
+                </svg>
+              </div>
+              <div class="decor-plant plant-tr" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 12C12 7 17 4 21 4c0 4-3 8-9 8zM12 12C7 12 4 7 4 3c4 0 8 3 8 9zM12 12c0 5-5 8-9 8 0-4 3-8 9-8zM12 12c5 0 8 5 8 9-4 0-8-3-8-9z" fill="#10B981" fill-opacity="0.28" stroke="#059669" stroke-width="1.5" stroke-linejoin="round"/>
+                  <circle cx="12" cy="12" r="2.2" fill="#047857"/>
+                </svg>
+              </div>
+              <div class="decor-plant plant-bl" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 12C12 7 17 4 21 4c0 4-3 8-9 8zM12 12C7 12 4 7 4 3c4 0 8 3 8 9zM12 12c0 5-5 8-9 8 0-4 3-8 9-8zM12 12c5 0 8 5 8 9-4 0-8-3-8-9z" fill="#10B981" fill-opacity="0.28" stroke="#059669" stroke-width="1.5" stroke-linejoin="round"/>
+                  <circle cx="12" cy="12" r="2.2" fill="#047857"/>
+                </svg>
+              </div>
+
+              <!-- Single Window Desks Row -->
+              <div id="zoneWindow" class="zone-window-row"></div>
+
+              <!-- Cashier & Coffee Bar Area -->
+              <div class="zone-cashier">
+                <div class="cashier-labels">
+                  <strong id="cashierTitle">☕ Kasir & Bar</strong>
+                  <span id="cashierSub">~52 dB • Area Pesan</span>
+                </div>
+                <div class="counter-main">
+                  <div class="espresso-machine" title="Mesin Espresso">
+                    <span class="portafilter"></span>
+                    <span class="portafilter"></span>
+                  </div>
+                  <div class="grinder-dot" title="Coffee Grinder"></div>
+                  <div class="pastry-tray" title="Etalase Pastry"></div>
+                </div>
+                <div class="counter-bottom">
+                  <div class="pos-terminal" title="Kasir POS"></div>
+                  <span class="pickup-label">PICKUP</span>
+                </div>
+              </div>
+
+              <!-- Center Long Group Communal Table -->
+              <div id="zoneCommunal" class="zone-communal">
+                <div id="communalLeftCol" class="communal-col"></div>
+                <div class="communal-slab">
+                  <div class="power-rail" aria-hidden="true"></div>
+                  <strong id="communalTitle">Meja<br />Komunal</strong>
+                  <span id="communalSub">Meja Panjang • ⚡ Strip</span>
+                  <span class="group-tag">4–6 Orang</span>
+                </div>
+                <div id="communalRightCol" class="communal-col"></div>
+              </div>
+
+              <!-- Right Quiet / Focus Zone -->
+              <div id="zoneQuiet" class="zone-quiet">
+                <div id="quietZoneTitle" class="quiet-zone-title">🤫 ZONA TENANG (36 dB)</div>
+                <div id="quietGrid" class="quiet-grid"></div>
+              </div>
+
+              <!-- Bottom Lounge Zone -->
+              <div id="zoneLounge" class="zone-lounge"></div>
+
+              <div class="entrance-tag">
+                <span class="door-arc" aria-hidden="true"></span>
+                <span>🚪 Pintu Masuk</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom-Right Floating Detail Card (Glassmorphism) -->
+          <div id="floatingDetailCard" class="floating-detail-card">
+            <div class="dc-seat-photo-wrap">
+              <img class="dc-seat-photo" src="assets/seat-view-jendela.jpg" alt="Seat View Preview menghadap jendela" />
+              <span class="dc-pov-pill">👁️ Seat View Preview</span>
+            </div>
+
+            <div class="dc-top-row">
+              <span id="dcStatusBadge" class="status-badge badge-tersedia">
+                <span class="status-dot"></span>
+                <span id="dcStatusText">Tersedia Sekarang</span>
+              </span>
+              <span id="dcZoneTag" class="dc-zone-tag">Zona Jendela</span>
+            </div>
+
+            <div class="dc-title-group">
+              <h3 id="dcTableTitle" class="dc-table-title">Meja Jendela 04</h3>
+              <p id="dcTableSub" class="dc-table-sub">Kursi Ergonomis • Pencahayaan Alami</p>
+            </div>
+
+            <div class="dc-specs-box">
+              <div class="dc-spec-row">
+                <span class="spec-key">⚡ Colokan Listrik</span>
+                <strong id="dcOutletsVal" class="spec-val spec-green">2 Stop Kontak</strong>
+              </div>
+              <div class="dc-spec-row">
+                <span class="spec-key">📶 Kecepatan Wi-Fi</span>
+                <strong id="dcWifiVal" class="spec-val">120 Mbps</strong>
+              </div>
+              <div class="dc-spec-row">
+                <span class="spec-key">🤫 Tingkat Kebisingan</span>
+                <strong id="dcNoiseVal" class="spec-val">38 dB (Tenang)</strong>
+              </div>
+            </div>
+
+            <!-- Active Lock Box (shown when seat is locked by user) -->
+            <div id="dcLockTimerBox" class="dc-lock-box hidden">
+              <div class="lock-box-row">
+                <span>Kode Kunci: <strong id="dcBookingCode">SV-4821</strong></span>
+                <span id="dcTimerCountdown" class="timer-countdown">15:00</span>
+              </div>
+              <p class="lock-box-note">Tunjukkan kode ini atau scan QR di konfirmasi.</p>
+            </div>
+
+            <p id="dcNotice" class="dc-notice">
+              Kursi ditahan sementara 15 menit saat Anda menuju lokasi.
+            </p>
+
+            <div class="dc-actions">
+              <button id="dcCtaBtn" class="btn-primary" type="button">
+                <span id="dcCtaIcon">🔒</span>
+                <span id="dcCtaLabel">Kunci Kursi (15 Menit)</span>
+              </button>
+              <div id="dcLockedSecondaryActions" class="dc-locked-actions hidden">
+                <button id="dcOpenModalBtn" class="btn-outline" type="button">Lihat QR Check-in</button>
+                <button id="dcCancelLockBtn" class="btn-secondary" type="button">Batalkan</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- INTERACTIVE CONFIRMATION MODAL (QR Check-in + Countdown + Copy Location) -->
+    <div id="lockConfirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="confirm-modal">
+        <button id="closeModalBtn" class="modal-close-btn" type="button" aria-label="Tutup modal">✕</button>
+
+        <div class="modal-header-badge">
+          <div class="modal-check-circle">✓</div>
+          <div>
+            <span class="modal-eyebrow">RESERVASI SEMENTARA AKTIF</span>
+            <h3 id="modalTitle">Kursi Berhasil Dikunci!</h3>
+          </div>
+        </div>
+
+        <div class="modal-seat-summary">
+          <div>
+            <strong id="modalSeatName">Meja Jendela 04</strong>
+            <p id="modalCafeNameAddr">Kopi Nugas Studio • Jl. Kemang Timur No. 28</p>
+          </div>
+          <div class="modal-timer-pill">
+            <span>Sisa Waktu</span>
+            <strong id="modalCountdown">14:59</strong>
+          </div>
+        </div>
+
+        <div class="modal-qr-card">
+          <div class="qr-svg-wrap" aria-label="Kode QR Check-in Simulasi">
+            <svg width="112" height="112" viewBox="0 0 29 29" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="29" height="29" rx="2" fill="#FFFFFF"/>
+              <path d="M2 2h7v7H2V2zm1.5 1.5v4h4v-4h-4zM5 5h1v1H5V5zM20 2h7v7h-7V2zm1.5 1.5v4h4v-4h-4zM23 5h1v1h-1V5zM2 20h7v7H2v-7zm1.5 1.5v4h4v-4h-4zM5 23h1v1H5v-1z" fill="#111827"/>
+              <path d="M11 2h2v2h-2V2zm4 0h3v2h-3V2zm-4 4h4v2h-4V6zm6 0h1v3h-1V6zM2 11h2v3H2v-3zm4 1h3v2H6v-2zm5-1h2v2h-2v-2zm4 0h2v4h-2v-4zm4 1h2v2h-2v-2zm4-1h4v2h-4v-2zM2 16h3v2H2v-2zm5 0h2v2H7v-2zm4-1h3v3h-3v-3zm5 1h2v2h-2v-2zm4 0h3v3h-3v-3zm5-1h2v4h-2v-4zM11 20h2v3h-2v-3zm4 0h4v2h-4v-2zm6 1h2v2h-2v-2zm4 0h2v4h-2v-4zM11 25h3v2h-3v-2zm5-1h2v3h-2v-3zm4 1h4v2h-4v-2z" fill="#111827"/>
+              <rect x="12" y="12" width="5" height="5" rx="1" fill="#10B981"/>
+            </svg>
+          </div>
+          <div class="qr-info">
+            <span class="qr-code-label">Kode Check-in Meja</span>
+            <strong id="modalBookingCode" class="qr-code-value">SV-4821</strong>
+            <p class="qr-hint">Scan QR ini pada scanner meja atau tunjukkan ke barista maksimal dalam 15 menit.</p>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="copyLocationBtn" class="btn-outline" type="button">
+            <span>📋</span>
+            <span id="copyLocationLabel">Salin Lokasi & Meja</span>
+          </button>
+          <button id="modalDoneBtn" class="btn-primary" type="button">
+            Kembali ke Denah
+          </button>
+        </div>
+        <button id="modalCancelLockBtn" class="modal-cancel-link" type="button">Batalkan Kunci Kursi</button>
+      </div>
+    </div>
+
+    <!-- PER-FEATURE ACCESS NAVIGATOR DRAWER -->
+    <aside id="featureDrawer" class="feature-drawer hidden" aria-label="Akses Per 1 Fitur">
+      <div class="feature-drawer-header">
+        <div>
+          <span class="fd-eyebrow">MODE UJI INTERAKTIF</span>
+          <h3>Akses Per 1 Fitur</h3>
+        </div>
+        <button id="closeFeatureDrawerBtn" class="fd-close-btn" type="button" aria-label="Tutup panel fitur">✕</button>
+      </div>
+      <p class="fd-intro">Pilih salah satu fitur di bawah untuk langsung menyorot, membuka, dan mencoba fungsinya satu per satu.</p>
+      <div id="featureList" class="feature-list"></div>
+      <div id="featureActiveDetail" class="feature-active-detail"></div>
+    </aside>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
